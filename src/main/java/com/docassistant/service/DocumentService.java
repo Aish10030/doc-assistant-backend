@@ -11,6 +11,7 @@ import org.springframework.ai.document.Document;
 import org.springframework.ai.reader.pdf.PagePdfDocumentReader;
 import org.springframework.ai.transformer.splitter.TokenTextSplitter;
 import org.springframework.ai.vectorstore.SimpleVectorStore;
+import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -26,10 +27,10 @@ import jakarta.transaction.Transactional;
 @Service
 public class DocumentService {
 
-	private final SimpleVectorStore vectorStore;
+	private final VectorStore vectorStore;
 	private final UploadedDocumentRepository repository;
 
-	public DocumentService(SimpleVectorStore vectorStore, UploadedDocumentRepository repository) {
+	public DocumentService(VectorStore vectorStore, UploadedDocumentRepository repository) {
 		this.vectorStore = vectorStore;
 		this.repository = repository;
 	}
@@ -56,7 +57,7 @@ public class DocumentService {
 			});
 
 			vectorStore.add(chunks);
-			vectorStore.save(VectorStoreConfig.STORE_FILE);
+			persistIfLocal();
 
 			String ids = chunks.stream().map(Document::getId).collect(Collectors.joining(","));
 			return repository
@@ -90,11 +91,17 @@ public class DocumentService {
 	private void removeChunks(UploadedDocument doc) {
 		List<String> ids = Arrays.asList(doc.getChunkIds().split(","));
 		vectorStore.delete(ids);
-		vectorStore.save(VectorStoreConfig.STORE_FILE);
+		persistIfLocal();
 	}
 
 	public UploadedDocument require(Long id) {
 		return repository.findById(id)
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Document not found"));
+	}
+	
+	private void persistIfLocal() {
+		if(vectorStore instanceof SimpleVectorStore simple) {
+			simple.save(VectorStoreConfig.STORE_FILE);
+		}
 	}
 }
