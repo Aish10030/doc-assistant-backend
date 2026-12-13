@@ -28,7 +28,7 @@ public class AuthController {
 	
 	@PostMapping("/register")
 	public AuthResponse register(@RequestBody Map<String, String> body) {
-		return authService.register(body.get("username"), body.get("password"));
+	    return authService.register(body.get("username"), body.get("password"), body.get("inviteCode"));
 	}
 	
 	@PostMapping("/login")

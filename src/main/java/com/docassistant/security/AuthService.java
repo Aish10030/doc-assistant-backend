@@ -19,6 +19,7 @@ import com.docassistant.entity.AppUser;
 import com.docassistant.entity.AuthToken;
 import com.docassistant.repository.AppUserRepository;
 import com.docassistant.repository.AuthTokenRepository;
+import org.springframework.beans.factory.annotation.Value;
 
 import jakarta.transaction.Transactional;
 
@@ -34,6 +35,9 @@ public class AuthService {
 	private final AuthTokenRepository tokens;
 	private final PasswordEncoder encoder;
 	private final SecureRandom random = new SecureRandom();
+	
+	@Value("${app.registration-code:}")
+	private String registrationCode;
 
 	public AuthService(AppUserRepository users, AuthTokenRepository tokens, PasswordEncoder encoder) {
 		this.users = users;
@@ -42,7 +46,10 @@ public class AuthService {
 	}
 
 	@Transactional
-	public AuthResponse register(String username, String password) {
+	public AuthResponse register(String username, String password, String inviteCode) {
+		if (!registrationCode.isBlank() && !registrationCode.equals(inviteCode)) {
+	        throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Invalid invite code");
+	    }
 		String name = normalize(username);
 		validate(name, password);
 		if (users.existsByUsername(name)) {
